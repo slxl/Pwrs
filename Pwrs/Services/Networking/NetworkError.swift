@@ -46,3 +46,24 @@ enum NetworkError: Error, Equatable {
         }
     }
 }
+
+extension NetworkError {
+    var userMessage: String {
+        switch self {
+        case .invalidResponse:
+            return "Invalid server response. Pull to retry."
+        case .clientError(let code):
+            return "Request failed (\(code)). Pull to retry."
+        case .serverError(let code):
+            return "Server error (\(code)). Pull to retry."
+        case .decoding:
+            return "Unable to parse weather data. Pull to retry."
+        case .noConnection:
+            return "No internet connection. Pull to retry."
+        case .timeout:
+            return "Request timed out. Pull to retry."
+        case .cancelled:
+            return "Request cancelled. Pull to retry."
+        }
+    }
+}

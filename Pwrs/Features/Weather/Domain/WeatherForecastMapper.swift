@@ -27,7 +27,7 @@ enum WeatherForecastMapper {
             throw WeatherForecastMappingError.insufficientForecastDaysForHourly
         }
 
-        let nowEpoch = nowEpochFromCurrent(current: current, timeZone: timeZone)
+        let nowEpoch = WeatherTimeParser.parseLastUpdatedEpoch(lastUpdated: current.current.lastUpdated, timeZone: timeZone) ?? Int.min
 
         let day0 = try requireForecastDay(days, index: 0)
         let day1 = try requireForecastDay(days, index: 1)
@@ -36,20 +36,6 @@ enum WeatherForecastMapper {
         let daily = buildDaily(days: days, count: 3)
 
         return WeatherForecast(hourly: hourly, daily: daily)
-    }
-
-    private static func nowEpochFromCurrent(current: WeatherAPICurrentResponse, timeZone: TimeZone) -> Int {
-        // `last_updated` has no timezone offset. We parse it as a local time in the provided timeZone.
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-
-        guard let date = formatter.date(from: current.current.lastUpdated) else {
-            // If parsing fails, better to return a value that effectively includes all today hours.
-            return Int.min
-        }
-        return Int(date.timeIntervalSince1970.rounded())
     }
 
     private static func buildHourly(today: WeatherAPIForecastDayDTO, tomorrow: WeatherAPIForecastDayDTO, nowEpoch: Int) -> [WeatherHourlyForecast] {
