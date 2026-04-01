@@ -57,6 +57,11 @@ final class WeatherViewModel {
         load()
     }
 
+    /// Unconditional refresh triggered by pull-to-refresh.
+    func forceRefresh() {
+        load()
+    }
+
     /// Call when the app returns to foreground (or view reappears) to reload if the user moved enough.
     func refreshIfLocationChangedSignificantly() {
         locationRefreshTask?.cancel()

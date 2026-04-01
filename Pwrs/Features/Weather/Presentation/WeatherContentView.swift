@@ -9,8 +9,12 @@ import UIKit
 
 final class WeatherContentView: UIView {
     var onRetryTap: (() -> Void)?
+    var onPullToRefresh: (() -> Void)?
 
     private let backgroundGradient = CAGradientLayer()
+    private var currentMood: WeatherMood?
+
+    // MARK: - Scroll & Layout
 
     private let scrollView: UIScrollView = {
         let view = UIScrollView()
@@ -18,6 +22,13 @@ final class WeatherContentView: UIView {
         view.showsVerticalScrollIndicator = false
         view.alwaysBounceVertical = true
         return view
+    }()
+
+    private lazy var refreshControl: UIRefreshControl = {
+        let control = UIRefreshControl()
+        control.tintColor = .white
+        control.addTarget(self, action: #selector(handlePullToRefresh), for: .valueChanged)
+        return control
     }()
 
     private let contentStack: UIStackView = {
@@ -28,17 +39,19 @@ final class WeatherContentView: UIView {
         return stack
     }()
 
-    private let cityLabel = makeLabel(textStyle: .largeTitle, weight: .regular, alignment: .center)
-    private let temperatureLabel = makeLabel(fontSize: 92, weight: .ultraLight, alignment: .center)
-    private let feelsLikeLabel = makeLabel(textStyle: .title3, weight: .semibold, alignment: .center)
-    private let highLowLabel = makeLabel(textStyle: .headline, weight: .semibold, alignment: .center)
-    private let summaryLabel = makeLabel(textStyle: .body, weight: .regular, alignment: .center)
-    private let metadataLabel = makeLabel(textStyle: .footnote, weight: .regular, alignment: .center)
+    // MARK: - Header labels
+
+    private let cityLabel = Self.makeLabel(textStyle: .largeTitle, weight: .regular, alignment: .center)
+    private let temperatureLabel = Self.makeLabel(customSize: 92, textStyle: .largeTitle, weight: .ultraLight, alignment: .center)
+    private let feelsLikeLabel = Self.makeLabel(textStyle: .title3, weight: .semibold, alignment: .center)
+    private let highLowLabel = Self.makeLabel(textStyle: .headline, weight: .semibold, alignment: .center)
+    private let summaryLabel = Self.makeLabel(textStyle: .body, weight: .regular, alignment: .center)
+    private let metadataLabel = Self.makeLabel(textStyle: .footnote, weight: .regular, alignment: .center)
+
+    // MARK: - Hourly
 
     private let hourlyCard = BlurCardView()
-    private let dailyCard = BlurCardView()
-
-    private let hourlyDescriptionLabel = makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
+    private let hourlyDescriptionLabel = Self.makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
     private let hourlyScrollView: UIScrollView = {
         let view = UIScrollView()
         view.showsHorizontalScrollIndicator = false
@@ -55,13 +68,18 @@ final class WeatherContentView: UIView {
         return stack
     }()
 
-    private let dailyHeaderLabel = makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
+    // MARK: - Daily
+
+    private let dailyCard = BlurCardView()
+    private let dailyHeaderLabel = Self.makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
     private let dailyStack: UIStackView = {
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 10
         return stack
     }()
+
+    // MARK: - Loading & Error
 
     private let loadingIndicator: UIActivityIndicatorView = {
         let view = UIActivityIndicatorView(style: .large)
@@ -70,7 +88,7 @@ final class WeatherContentView: UIView {
         return view
     }()
 
-    private let errorLabel = makeLabel(textStyle: .body, weight: .regular, alignment: .center)
+    private let errorLabel = Self.makeLabel(textStyle: .body, weight: .regular, alignment: .center)
     private let retryRowStack: UIStackView = {
         let stack = UIStackView()
         stack.axis = .horizontal
@@ -93,8 +111,12 @@ final class WeatherContentView: UIView {
         button.layer.borderWidth = 1
         button.layer.borderColor = UIColor.white.withAlphaComponent(0.28).cgColor
         button.clipsToBounds = true
+        button.accessibilityLabel = "Retry loading weather"
+        button.accessibilityTraits = .button
         return button
     }()
+
+    // MARK: - Init
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -111,18 +133,40 @@ final class WeatherContentView: UIView {
         backgroundGradient.frame = bounds
     }
 
-    func render(_ state: WeatherScreenState) {
-        switch state {
-        case .idle:
-            renderIdle()
-        case .loading:
-            renderLoading()
-        case .loaded(let presentation):
-            renderLoaded(presentation)
-        case .failed(let message):
-            renderFailed(message)
+    // MARK: - Pull-to-refresh
+
+    @objc private func handlePullToRefresh() {
+        onPullToRefresh?()
+    }
+
+    func endRefreshing() {
+        refreshControl.endRefreshing()
+    }
+
+    // MARK: - Render
+
+    func render(_ state: WeatherScreenState, animated: Bool = true) {
+        let updates = { [self] in
+            switch state {
+            case .idle:
+                renderIdle()
+            case .loading:
+                renderLoading()
+            case .loaded(let presentation):
+                renderLoaded(presentation)
+            case .failed(let message):
+                renderFailed(message)
+            }
+        }
+
+        if animated, window != nil {
+            UIView.transition(with: self, duration: 0.3, options: [.transitionCrossDissolve, .allowUserInteraction], animations: updates)
+        } else {
+            updates()
         }
     }
+
+    // MARK: - State renderers
 
     private func renderIdle() {
         loadingIndicator.stopAnimating()
@@ -140,6 +184,7 @@ final class WeatherContentView: UIView {
         dailyHeaderLabel.text = "3-Day Forecast"
         rebuildHourly([])
         rebuildDaily([])
+        updateAccessibility(for: .idle)
     }
 
     private func renderLoading() {
@@ -157,6 +202,7 @@ final class WeatherContentView: UIView {
         hourlyDescriptionLabel.text = nil
         rebuildHourly([])
         rebuildDaily([])
+        updateAccessibility(for: .loading)
     }
 
     private func renderLoaded(_ presentation: WeatherScreenPresentation) {
@@ -174,6 +220,8 @@ final class WeatherContentView: UIView {
         hourlyDescriptionLabel.text = "Weather by hour"
         rebuildHourly(presentation.hourlyItems)
         rebuildDaily(presentation.dailyItems)
+        applyGradient(for: presentation.mood)
+        updateAccessibility(for: .loaded(presentation))
     }
 
     private func renderFailed(_ message: String) {
@@ -192,12 +240,94 @@ final class WeatherContentView: UIView {
         rebuildHourly([])
         rebuildDaily([])
         errorLabel.text = message
+        updateAccessibility(for: .failed(message))
     }
+
+    // MARK: - Dynamic gradient
+
+    private func applyGradient(for mood: WeatherMood) {
+        guard mood != currentMood else { return }
+        currentMood = mood
+
+        let colors: [CGColor]
+        switch mood {
+        case .clear:
+            colors = [
+                UIColor(red: 0.30, green: 0.60, blue: 0.95, alpha: 1).cgColor,
+                UIColor(red: 0.20, green: 0.50, blue: 0.90, alpha: 1).cgColor,
+                UIColor(red: 0.15, green: 0.40, blue: 0.80, alpha: 1).cgColor,
+            ]
+        case .cloudy:
+            colors = [
+                UIColor(red: 0.35, green: 0.55, blue: 0.88, alpha: 1).cgColor,
+                UIColor(red: 0.25, green: 0.44, blue: 0.76, alpha: 1).cgColor,
+                UIColor(red: 0.18, green: 0.34, blue: 0.62, alpha: 1).cgColor,
+            ]
+        case .rainy:
+            colors = [
+                UIColor(red: 0.30, green: 0.40, blue: 0.55, alpha: 1).cgColor,
+                UIColor(red: 0.22, green: 0.32, blue: 0.48, alpha: 1).cgColor,
+                UIColor(red: 0.16, green: 0.24, blue: 0.38, alpha: 1).cgColor,
+            ]
+        case .snowy:
+            colors = [
+                UIColor(red: 0.55, green: 0.65, blue: 0.78, alpha: 1).cgColor,
+                UIColor(red: 0.45, green: 0.55, blue: 0.70, alpha: 1).cgColor,
+                UIColor(red: 0.38, green: 0.48, blue: 0.62, alpha: 1).cgColor,
+            ]
+        case .stormy:
+            colors = [
+                UIColor(red: 0.22, green: 0.25, blue: 0.35, alpha: 1).cgColor,
+                UIColor(red: 0.16, green: 0.18, blue: 0.28, alpha: 1).cgColor,
+                UIColor(red: 0.12, green: 0.14, blue: 0.22, alpha: 1).cgColor,
+            ]
+        case .foggy:
+            colors = [
+                UIColor(red: 0.48, green: 0.52, blue: 0.58, alpha: 1).cgColor,
+                UIColor(red: 0.40, green: 0.44, blue: 0.52, alpha: 1).cgColor,
+                UIColor(red: 0.34, green: 0.38, blue: 0.46, alpha: 1).cgColor,
+            ]
+        }
+
+        let animation = CABasicAnimation(keyPath: "colors")
+        animation.fromValue = backgroundGradient.colors
+        animation.toValue = colors
+        animation.duration = 0.6
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        backgroundGradient.colors = colors
+        backgroundGradient.add(animation, forKey: "gradientTransition")
+    }
+
+    // MARK: - Accessibility
+
+    private func updateAccessibility(for state: WeatherScreenState) {
+        switch state {
+        case .idle:
+            accessibilityLabel = "Weather app ready"
+        case .loading:
+            accessibilityLabel = "Loading weather data"
+            UIAccessibility.post(notification: .announcement, argument: "Loading weather")
+        case .loaded(let p):
+            let summary = "\(p.cityName), \(p.temperatureText), \(p.summaryText). Feels like \(p.feelsLikeText). \(p.highLowText)"
+            accessibilityLabel = summary
+            UIAccessibility.post(notification: .screenChanged, argument: cityLabel)
+        case .failed(let message):
+            accessibilityLabel = "Error: \(message)"
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+
+        hourlyScrollView.accessibilityLabel = "Hourly forecast"
+        hourlyScrollView.accessibilityTraits = .none
+        dailyStack.accessibilityLabel = "3-day forecast"
+    }
+
+    // MARK: - Configure
 
     private func configure() {
         setupBackground()
 
         addSubview(scrollView)
+        scrollView.refreshControl = refreshControl
         scrollView.addSubview(contentStack)
 
         NSLayoutConstraint.activate([
@@ -246,7 +376,7 @@ final class WeatherContentView: UIView {
         contentStack.addArrangedSubview(retryRowStack)
         retryButton.widthAnchor.constraint(equalToConstant: 180).isActive = true
 
-        render(.idle)
+        render(.idle, animated: false)
     }
 
     private func setupBackground() {
@@ -270,8 +400,12 @@ final class WeatherContentView: UIView {
         hourlyCard.contentStack.addArrangedSubview(hourlyScrollView)
         hourlyScrollView.addSubview(hourlyContentStack)
 
+        // Use greaterThanOrEqual so the scroll view grows with Dynamic Type.
+        let heightConstraint = hourlyScrollView.heightAnchor.constraint(greaterThanOrEqualToConstant: 84)
+        heightConstraint.priority = .defaultHigh
+
         NSLayoutConstraint.activate([
-            hourlyScrollView.heightAnchor.constraint(equalToConstant: 84),
+            heightConstraint,
             hourlyContentStack.leadingAnchor.constraint(equalTo: hourlyScrollView.contentLayoutGuide.leadingAnchor),
             hourlyContentStack.trailingAnchor.constraint(equalTo: hourlyScrollView.contentLayoutGuide.trailingAnchor),
             hourlyContentStack.topAnchor.constraint(equalTo: hourlyScrollView.contentLayoutGuide.topAnchor),
@@ -293,12 +427,12 @@ final class WeatherContentView: UIView {
 
         let leftSpacer = UIView()
 
-        let lowHeader = WeatherContentView.makeLabel(textStyle: .caption1, weight: .semibold, alignment: .center)
+        let lowHeader = Self.makeLabel(textStyle: .caption1, weight: .semibold, alignment: .center)
         lowHeader.text = "Low"
         lowHeader.textColor = UIColor.white.withAlphaComponent(0.62)
         lowHeader.widthAnchor.constraint(equalToConstant: 52).isActive = true
 
-        let highHeader = WeatherContentView.makeLabel(textStyle: .caption1, weight: .semibold, alignment: .center)
+        let highHeader = Self.makeLabel(textStyle: .caption1, weight: .semibold, alignment: .center)
         highHeader.text = "High"
         highHeader.textColor = UIColor.white.withAlphaComponent(0.62)
         highHeader.widthAnchor.constraint(equalToConstant: 52).isActive = true
@@ -312,6 +446,8 @@ final class WeatherContentView: UIView {
         dailyCard.contentStack.addArrangedSubview(dailyStack)
     }
 
+    // MARK: - Rebuild data sections
+
     private func rebuildHourly(_ items: [WeatherHourlyItemPresentation]) {
         clearStack(hourlyContentStack)
         for item in items {
@@ -320,21 +456,26 @@ final class WeatherContentView: UIView {
             itemView.spacing = 6
             itemView.alignment = .center
             itemView.translatesAutoresizingMaskIntoConstraints = false
-            itemView.widthAnchor.constraint(equalToConstant: 56).isActive = true
+            itemView.widthAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
 
-            let time = WeatherContentView.makeLabel(textStyle: .footnote, weight: .semibold, alignment: .center)
+            let time = Self.makeLabel(textStyle: .footnote, weight: .semibold, alignment: .center)
             time.text = item.timeText
 
             let icon = UIImageView(image: UIImage(systemName: item.iconName))
-            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body)
             icon.tintColor = .white
+            icon.isAccessibilityElement = false
 
-            let temp = WeatherContentView.makeLabel(textStyle: .headline, weight: .semibold, alignment: .center)
+            let temp = Self.makeLabel(textStyle: .headline, weight: .semibold, alignment: .center)
             temp.text = item.temperatureText
 
             itemView.addArrangedSubview(time)
             itemView.addArrangedSubview(icon)
             itemView.addArrangedSubview(temp)
+
+            // Accessibility: each hourly item is a single element
+            itemView.isAccessibilityElement = true
+            itemView.accessibilityLabel = "\(item.timeText), \(item.temperatureText)"
 
             hourlyContentStack.addArrangedSubview(itemView)
         }
@@ -353,25 +494,26 @@ final class WeatherContentView: UIView {
             leftGroup.alignment = .center
             leftGroup.spacing = 8
 
-            let day = WeatherContentView.makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
+            let day = Self.makeLabel(textStyle: .title2, weight: .semibold, alignment: .left)
             day.text = item.dayText
 
             let icon = UIImageView(image: UIImage(systemName: item.iconName))
-            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold)
+            icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
             icon.tintColor = .white
             icon.setContentHuggingPriority(.required, for: .horizontal)
+            icon.isAccessibilityElement = false
 
             leftGroup.addArrangedSubview(day)
             leftGroup.addArrangedSubview(icon)
 
             let spacer = UIView()
 
-            let low = WeatherContentView.makeLabel(textStyle: .title2, weight: .medium, alignment: .center)
+            let low = Self.makeLabel(textStyle: .title2, weight: .medium, alignment: .center)
             low.text = item.lowText
             low.textColor = UIColor.white.withAlphaComponent(0.72)
             low.widthAnchor.constraint(equalToConstant: 52).isActive = true
 
-            let high = WeatherContentView.makeLabel(textStyle: .title2, weight: .semibold, alignment: .center)
+            let high = Self.makeLabel(textStyle: .title2, weight: .semibold, alignment: .center)
             high.text = item.highText
             high.widthAnchor.constraint(equalToConstant: 52).isActive = true
 
@@ -380,6 +522,10 @@ final class WeatherContentView: UIView {
             row.addArrangedSubview(low)
             row.addArrangedSubview(high)
 
+            // Accessibility: each daily row is a single element
+            row.isAccessibilityElement = true
+            row.accessibilityLabel = "\(item.dayText): low \(item.lowText), high \(item.highText)"
+
             dailyStack.addArrangedSubview(row)
 
             if index != items.count - 1 {
@@ -387,6 +533,8 @@ final class WeatherContentView: UIView {
             }
         }
     }
+
+    // MARK: - Helpers
 
     private func setErrorVisible(_ visible: Bool) {
         errorLabel.isHidden = !visible
@@ -413,24 +561,35 @@ final class WeatherContentView: UIView {
         return divider
     }
 
+    // MARK: - Label factories (Dynamic Type–aware)
+
+    /// Creates a label that scales with Dynamic Type using `UIFontMetrics`.
     private static func makeLabel(textStyle: UIFont.TextStyle, weight: UIFont.Weight, alignment: NSTextAlignment) -> UILabel {
         let label = UILabel()
-        label.font = UIFont.systemFont(ofSize: UIFont.preferredFont(forTextStyle: textStyle).pointSize, weight: weight)
+        let baseSize = UIFont.preferredFont(forTextStyle: textStyle).pointSize
+        let descriptor = UIFont.systemFont(ofSize: baseSize, weight: weight)
+        label.font = UIFontMetrics(forTextStyle: textStyle).scaledFont(for: descriptor)
+        label.adjustsFontForContentSizeCategory = true
         label.textColor = .white
         label.textAlignment = alignment
         label.numberOfLines = 0
         return label
     }
 
-    private static func makeLabel(fontSize: CGFloat, weight: UIFont.Weight, alignment: NSTextAlignment) -> UILabel {
+    /// Creates a label with a custom base point size that still scales with Dynamic Type.
+    private static func makeLabel(customSize: CGFloat, textStyle: UIFont.TextStyle, weight: UIFont.Weight, alignment: NSTextAlignment) -> UILabel {
         let label = UILabel()
-        label.font = UIFont.systemFont(ofSize: fontSize, weight: weight)
+        let descriptor = UIFont.systemFont(ofSize: customSize, weight: weight)
+        label.font = UIFontMetrics(forTextStyle: textStyle).scaledFont(for: descriptor)
+        label.adjustsFontForContentSizeCategory = true
         label.textColor = .white
         label.textAlignment = alignment
         label.numberOfLines = 1
         return label
     }
 }
+
+// MARK: - BlurCardView
 
 private final class BlurCardView: UIView {
     let contentStack: UIStackView = {

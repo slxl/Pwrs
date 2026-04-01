@@ -62,6 +62,7 @@ struct WeatherPresentationFormatter: WeatherPresentationFormatting {
             highLowText: "H:\(high)°  L:\(low)°",
             summaryText: current.condition.text,
             metadataText: "\(locationTag) • \(sourceTag)",
+            mood: WeatherMood(conditionCode: current.condition.code),
             hourlyItems: Array(hourlyItems),
             dailyItems: Array(dailyItems)
         )
@@ -82,7 +83,7 @@ struct WeatherPresentationFormatter: WeatherPresentationFormatting {
         input.dateFormat = "yyyy-MM-dd"
         guard let date = input.date(from: raw) else { return raw }
         let output = DateFormatter()
-        output.locale = Locale(identifier: "en_US_POSIX")
+        output.locale = .current
         output.dateFormat = "EEE"
         return output.string(from: date)
     }

@@ -5,6 +5,7 @@
 //  Created by Slava Khlichkin on 30/03/2026.
 //
 
+import Foundation
 import Testing
 @testable import Pwrs
 
@@ -36,7 +37,7 @@ struct WeatherPresentationFormatterTests {
         #expect(presentation.metadataText == "Location off (Settings) — default city • Cache")
     }
 
-    @Test func dailyLabelsUseTodayThenWeekday() {
+    @Test func dailyLabelsUseTodayThenLocalizedWeekday() {
         let formatter = WeatherPresentationFormatter()
         let forecast = WeatherForecast(
             hourly: [],
@@ -64,11 +65,34 @@ struct WeatherPresentationFormatterTests {
             forecast: forecast
         )
 
+        // Build expected weekday label using the same locale the formatter uses (Locale.current).
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.dateFormat = "yyyy-MM-dd"
+        let date = df.date(from: "2026-03-31")!
+        let outputDF = DateFormatter()
+        outputDF.locale = .current
+        outputDF.dateFormat = "EEE"
+        let expectedWeekday = outputDF.string(from: date)
+
         let presentation = formatter.makePresentation(from: payload)
         #expect(presentation.dailyItems.count == 2)
         #expect(presentation.dailyItems[0].dayText == "Today")
-        #expect(presentation.dailyItems[1].dayText == "Tue")
+        #expect(presentation.dailyItems[1].dayText == expectedWeekday)
         #expect(presentation.dailyItems[0].lowText == "5°")
         #expect(presentation.dailyItems[0].highText == "12°")
+    }
+
+    @Test func moodIsSetFromConditionCode() {
+        let formatter = WeatherPresentationFormatter()
+        let payload = LoadedWeather(
+            source: .network,
+            coordinate: TestFixtures.coordinate(),
+            current: TestFixtures.currentResponse(conditionCode: 1000),
+            forecast: TestFixtures.domainForecast()
+        )
+
+        let presentation = formatter.makePresentation(from: payload)
+        #expect(presentation.mood == .clear)
     }
 }

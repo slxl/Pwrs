@@ -71,6 +71,7 @@ private struct MockVMFormatter: WeatherPresentationFormatting {
             highLowText: "H:12°  L:5°",
             summaryText: "Cloudy",
             metadataText: "GPS • Live",
+            mood: .cloudy,
             hourlyItems: [],
             dailyItems: []
         )

@@ -33,6 +33,9 @@ final class WeatherViewController: UIViewController {
         contentView.onRetryTap = { [weak self] in
             self?.viewModel.retry()
         }
+        contentView.onPullToRefresh = { [weak self] in
+            self?.viewModel.forceRefresh()
+        }
         bindViewModel()
         viewModel.load()
         didBecomeActiveObserver = NotificationCenter.default.addObserver(
@@ -59,7 +62,12 @@ final class WeatherViewController: UIViewController {
         viewModel.$state
             .receive(on: RunLoop.main)
             .sink { [weak self] state in
-                self?.contentView.render(state)
+                guard let self else { return }
+                contentView.render(state)
+                // End pull-to-refresh spinner once we leave the loading state.
+                if case .loading = state { /* still loading */ } else {
+                    contentView.endRefreshing()
+                }
             }
             .store(in: &cancellables)
     }
