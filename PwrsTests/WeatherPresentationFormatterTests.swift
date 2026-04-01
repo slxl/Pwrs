@@ -83,6 +83,50 @@ struct WeatherPresentationFormatterTests {
         #expect(presentation.dailyItems[0].highText == "12°")
     }
 
+    @Test func hourlyPresentationIncludesAllProvidedHours() {
+        let formatter = WeatherPresentationFormatter()
+        let hourly: [WeatherHourlyForecast] = (0..<30).map { hourOffset in
+            let date = hourOffset < 14 ? "2026-03-30" : "2026-03-31"
+            let hour = hourOffset % 24
+            return WeatherHourlyForecast(
+                timeEpoch: 1_743_321_600 + hourOffset * 3600,
+                timeLabel: "\(date) \(String(format: "%02d", hour)):00",
+                temperatureC: Double(5 + hourOffset),
+                condition: WeatherCondition(text: "Cloudy", icon: "", code: 1003)
+            )
+        }
+
+        let forecast = WeatherForecast(
+            hourly: hourly,
+            daily: [
+                WeatherDailyForecast(
+                    date: "2026-03-30",
+                    dateEpoch: 1,
+                    minTemperatureC: 5,
+                    maxTemperatureC: 20,
+                    condition: WeatherCondition(text: "Cloudy", icon: "", code: 1003)
+                ),
+                WeatherDailyForecast(
+                    date: "2026-03-31",
+                    dateEpoch: 2,
+                    minTemperatureC: 7,
+                    maxTemperatureC: 22,
+                    condition: WeatherCondition(text: "Cloudy", icon: "", code: 1003)
+                )
+            ]
+        )
+
+        let payload = LoadedWeather(
+            source: .network,
+            coordinate: TestFixtures.coordinate(),
+            current: TestFixtures.currentResponse(),
+            forecast: forecast
+        )
+
+        let presentation = formatter.makePresentation(from: payload)
+        #expect(presentation.hourlyItems.count == 30)
+    }
+
     @Test func moodIsSetFromConditionCode() {
         let formatter = WeatherPresentationFormatter()
         let payload = LoadedWeather(

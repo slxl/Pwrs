@@ -52,7 +52,7 @@ struct WeatherPresentationFormatter: WeatherPresentationFormatting {
         }
         let sourceTag = payload.source == .cache ? "Cache" : "Live"
 
-        let hourlyItems = payload.forecast.hourly.prefix(WeatherFeatureConfig.hourlyDisplayLimit).enumerated().map { idx, hour in
+        let hourlyItems = payload.forecast.hourly.enumerated().map { idx, hour in
             WeatherHourlyItemPresentation(
                 timeText: idx == 0 ? "Now" : compactHour(hour.timeLabel),
                 iconName: symbolName(for: hour.condition.code),

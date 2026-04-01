@@ -51,7 +51,6 @@ iOS weather app (UIKit + SwiftData) with location-aware loading, fallback коо
 
 - `cacheTTL = 15 min`
 - `forecastDays = 3`
-- `hourlyDisplayLimit = 8`
 - `locationAutoRefreshDistanceMeters = 5000`
 
 ## Локация и fallback
