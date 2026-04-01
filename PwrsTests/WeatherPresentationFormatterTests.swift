@@ -65,7 +65,7 @@ struct WeatherPresentationFormatterTests {
             forecast: forecast
         )
 
-        // Build expected weekday label using the same locale the formatter uses (Locale.current).
+        // Formatter parses input date with POSIX locale, then formats weekday using Locale.current.
         let df = DateFormatter()
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateFormat = "yyyy-MM-dd"

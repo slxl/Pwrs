@@ -389,11 +389,10 @@ final class WeatherContentView: UIView {
         contentStack.addArrangedSubview(errorLabel)
         let retryLeadingSpacer = UIView()
         let retryTrailingSpacer = UIView()
-        retryLeadingSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        retryTrailingSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         retryRowStack.addArrangedSubview(retryLeadingSpacer)
         retryRowStack.addArrangedSubview(retryButton)
         retryRowStack.addArrangedSubview(retryTrailingSpacer)
+        retryLeadingSpacer.widthAnchor.constraint(equalTo: retryTrailingSpacer.widthAnchor).isActive = true
         contentStack.addArrangedSubview(retryRowStack)
         retryButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 180).isActive = true
 

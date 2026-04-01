@@ -31,7 +31,7 @@ private actor MockUseCaseRepository: WeatherRepositoryProtocol {
         self.payload = payload
     }
 
-    func load(latitude: Double, longitude: Double, now _: Date) async throws -> WeatherRepositoryPayload {
+    func load(latitude: Double, longitude: Double, now _: Date, ignoreCache _: Bool) async throws -> WeatherRepositoryPayload {
         capturedLat = latitude
         capturedLon = longitude
         return payload

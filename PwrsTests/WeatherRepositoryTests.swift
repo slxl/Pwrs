@@ -83,7 +83,7 @@ struct WeatherRepositoryTests {
         )
         let repo = WeatherRepository(apiClient: api, cacheRepository: cache, cacheTTL: 900, forecastDays: 3)
 
-        let payload = try await repo.load(latitude: 55, longitude: 37, now: Date())
+        let payload = try await repo.load(latitude: 55, longitude: 37, now: Date(), ignoreCache: false)
         #expect(payload.source == .cache)
         #expect(payload.current.location.name == "CachedCity")
         #expect(await api.currentCallCount == 0)
@@ -96,7 +96,7 @@ struct WeatherRepositoryTests {
         cache.cached = nil
         let repo = WeatherRepository(apiClient: api, cacheRepository: cache, cacheTTL: 900, forecastDays: 3)
 
-        let payload = try await repo.load(latitude: 55, longitude: 37, now: Date())
+        let payload = try await repo.load(latitude: 55, longitude: 37, now: Date(), ignoreCache: false)
         #expect(payload.source == .network)
         #expect(payload.current.location.name == "NetworkCity")
         #expect(await api.currentCallCount == 1)

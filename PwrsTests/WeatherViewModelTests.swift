@@ -38,7 +38,7 @@ private final class MockVMUseCase: LoadWeatherUseCaseProtocol {
         self.result = result
     }
 
-    func loadWeather() async throws -> LoadedWeather {
+    func loadWeather(ignoreCache: Bool = false) async throws -> LoadedWeather {
         loadCallCount += 1
         switch result {
         case .success(let value):
@@ -143,7 +143,7 @@ struct WeatherViewModelTests {
         let vm = WeatherViewModel(loadWeatherUseCase: useCase, locationService: location, formatter: MockVMFormatter())
 
         vm.load()
-        await awaitCondition { useCase.loadCallCount >= 1 }
+        await awaitCondition { if case .loaded = vm.state { return true } else { return false } }
 
         location.result = TestFixtures.coordinate(latitude: 59.9343, longitude: 30.3351)
         vm.refreshIfLocationChangedSignificantly()
@@ -165,7 +165,7 @@ struct WeatherViewModelTests {
         let vm = WeatherViewModel(loadWeatherUseCase: useCase, locationService: location, formatter: MockVMFormatter())
 
         vm.load()
-        await awaitCondition { useCase.loadCallCount >= 1 }
+        await awaitCondition { if case .loaded = vm.state { return true } else { return false } }
 
         location.result = TestFixtures.coordinate(latitude: 55.7562, longitude: 37.6180)
         vm.refreshIfLocationChangedSignificantly()
@@ -188,7 +188,7 @@ struct WeatherViewModelTests {
         let vm = WeatherViewModel(loadWeatherUseCase: useCase, locationService: location, formatter: MockVMFormatter())
 
         vm.load()
-        await awaitCondition { useCase.loadCallCount >= 1 }
+        await awaitCondition { if case .loaded = vm.state { return true } else { return false } }
 
         vm.refreshIfLocationChangedSignificantly()
         await awaitCondition { useCase.loadCallCount >= 2 }

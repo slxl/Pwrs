@@ -30,17 +30,18 @@ struct LocationServicePermissionFlowTests {
         #expect(didRequestAuthorization == true)
         #expect(finished == false)
 
-        service.locationManagerDidChangeAuthorization(CLLocationManager())
+        service.handleAuthorizationStatusChange()
         await Task.yield()
         #expect(finished == false)
         #expect(didRequestLocation == false)
 
         status = .authorizedWhenInUse
-        service.locationManagerDidChangeAuthorization(CLLocationManager())
+        service.handleAuthorizationStatusChange()
+        await Task.yield()
         #expect(didRequestLocation == true)
 
         let location = CLLocation(latitude: 51.5072, longitude: -0.1276)
-        service.locationManager(CLLocationManager(), didUpdateLocations: [location])
+        service.handleLocationUpdate([location])
         let resolved = await task.value
 
         #expect(resolved.usedFallback == false)
@@ -62,7 +63,7 @@ struct LocationServicePermissionFlowTests {
 
         await Task.yield()
         status = .denied
-        service.locationManagerDidChangeAuthorization(CLLocationManager())
+        service.handleAuthorizationStatusChange()
         let resolved = await task.value
 
         #expect(resolved.usedFallback == true)
