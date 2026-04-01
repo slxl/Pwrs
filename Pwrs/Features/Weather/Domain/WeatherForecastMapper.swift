@@ -16,7 +16,7 @@ enum WeatherForecastMapper {
 
     // Forecast requirement:
     // - hourly: today remainder + all of tomorrow
-    // - daily: first 3 days from the API response
+    // - daily: first 3 days from API (including today)
     static func mapHourlyAndDaily(
         current: WeatherAPICurrentResponse,
         forecast: WeatherAPIForecastResponse,
@@ -33,7 +33,7 @@ enum WeatherForecastMapper {
         let day1 = try requireForecastDay(days, index: 1)
 
         let hourly = buildHourly(today: day0, tomorrow: day1, nowEpoch: nowEpoch)
-        let daily = buildDaily(days: days, count: 3)
+        let daily = buildDaily(days: days, startIndex: 0, count: 3)
 
         return WeatherForecast(hourly: hourly, daily: daily)
     }
@@ -56,8 +56,8 @@ enum WeatherForecastMapper {
         }
     }
 
-    private static func buildDaily(days: [WeatherAPIForecastDayDTO], count: Int) -> [WeatherDailyForecast] {
-        let slice = Array(days.prefix(count))
+    private static func buildDaily(days: [WeatherAPIForecastDayDTO], startIndex: Int, count: Int) -> [WeatherDailyForecast] {
+        let slice = Array(days.dropFirst(startIndex).prefix(count))
         return slice.map { day in
             let hours = day.hour
             if hours.isEmpty {

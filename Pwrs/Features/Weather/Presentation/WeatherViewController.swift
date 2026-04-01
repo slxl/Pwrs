@@ -12,6 +12,7 @@ final class WeatherViewController: UIViewController {
     private let viewModel: WeatherViewModel
     private var cancellables = Set<AnyCancellable>()
     private let contentView = WeatherContentView()
+    private var didBecomeActiveObserver: NSObjectProtocol?
 
     init(viewModel: WeatherViewModel) {
         self.viewModel = viewModel
@@ -29,8 +30,29 @@ final class WeatherViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        contentView.onRetryTap = { [weak self] in
+            self?.viewModel.retry()
+        }
         bindViewModel()
         viewModel.load()
+        didBecomeActiveObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.viewModel.refreshIfLocationChangedSignificantly()
+        }
+    }
+
+    deinit {
+        if let didBecomeActiveObserver {
+            NotificationCenter.default.removeObserver(didBecomeActiveObserver)
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        viewModel.refreshIfLocationChangedSignificantly()
     }
 
     private func bindViewModel() {

@@ -34,7 +34,11 @@ struct AppDependencies {
             weatherRepository: weatherRepository
         )
         let formatter = WeatherPresentationFormatter()
-        let viewModel = WeatherViewModel(loadWeatherUseCase: useCase, formatter: formatter)
+        let viewModel = WeatherViewModel(
+            loadWeatherUseCase: useCase,
+            locationService: locationService,
+            formatter: formatter
+        )
         let rootViewController = WeatherViewController(viewModel: viewModel)
 
         return AppDependencies(rootViewController: rootViewController)

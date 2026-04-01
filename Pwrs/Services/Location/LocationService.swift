@@ -23,6 +23,10 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
 
         let resolvedStatus: CLAuthorizationStatus
         if status == .notDetermined {
+            if let existingContinuation = authorizationContinuation {
+                existingContinuation.resume(returning: manager.authorizationStatus)
+                authorizationContinuation = nil
+            }
             resolvedStatus = await withCheckedContinuation { continuation in
                 authorizationContinuation = continuation
                 manager.requestWhenInUseAuthorization()
@@ -43,20 +47,19 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
                 usedFallback: usedFallback
             )
         case .denied, .restricted, .notDetermined:
-            return LocationFallback.moscowResolved
+            return LocationFallback.moscowResolved(permissionDenied: true)
         @unknown default:
-            return LocationFallback.moscowResolved
+            return LocationFallback.moscowResolved(permissionDenied: false)
         }
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard let continuation = authorizationContinuation else { return }
-        authorizationContinuation = nil
-
         let status = manager.authorizationStatus
         if status == .notDetermined {
             return
         }
+        guard let continuation = authorizationContinuation else { return }
+        authorizationContinuation = nil
         continuation.resume(returning: status)
     }
 

@@ -51,19 +51,19 @@ extension NetworkError {
     var userMessage: String {
         switch self {
         case .invalidResponse:
-            return "Invalid server response. Pull to retry."
+            return "Invalid server response. Tap Retry."
         case .clientError(let code):
-            return "Request failed (\(code)). Pull to retry."
+            return "Request failed (\(code)). Tap Retry."
         case .serverError(let code):
-            return "Server error (\(code)). Pull to retry."
+            return "Server error (\(code)). Tap Retry."
         case .decoding:
-            return "Unable to parse weather data. Pull to retry."
+            return "Unable to parse weather data. Tap Retry."
         case .noConnection:
-            return "No internet connection. Pull to retry."
+            return "No internet connection. Tap Retry."
         case .timeout:
-            return "Request timed out. Pull to retry."
+            return "Request timed out. Tap Retry."
         case .cancelled:
-            return "Request cancelled. Pull to retry."
+            return "Request cancelled. Tap Retry."
         }
     }
 }
