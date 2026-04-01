@@ -6,7 +6,7 @@
 
 import Foundation
 
-final class HTTPClient: @unchecked Sendable {
+final class HTTPClient: Sendable {
     private let session: URLSessionProtocol
     private let retryPolicy: RetryPolicy
 

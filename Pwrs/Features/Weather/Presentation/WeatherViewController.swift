@@ -24,6 +24,8 @@ final class WeatherViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
     override func loadView() {
         view = contentView
     }
@@ -43,7 +45,9 @@ final class WeatherViewController: UIViewController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.viewModel.refreshIfLocationChangedSignificantly()
+            MainActor.assumeIsolated {
+                self?.viewModel.refreshIfLocationChangedSignificantly()
+            }
         }
     }
 

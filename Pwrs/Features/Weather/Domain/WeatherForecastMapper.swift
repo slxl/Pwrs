@@ -17,17 +17,21 @@ enum WeatherForecastMapper {
     // Forecast requirement:
     // - hourly: today remainder + all of tomorrow
     // - daily: first 3 days from API (including today)
+    /// `now` drives the hourly cutoff — hours with `timeEpoch` before this are filtered out.
+    /// Using a `Date` parameter instead of parsing `last_updated` with a device TimeZone
+    /// avoids wrong filtering when the queried location's TZ differs from the device TZ
+    /// (hour entries already carry UTC-based `timeEpoch`).
     static func mapHourlyAndDaily(
         current: WeatherAPICurrentResponse,
         forecast: WeatherAPIForecastResponse,
-        timeZone: TimeZone = .current
+        now: Date = Date()
     ) throws -> WeatherForecast {
         let days = forecast.forecast.forecastday
         guard days.count >= 2 else {
             throw WeatherForecastMappingError.insufficientForecastDaysForHourly
         }
 
-        let nowEpoch = WeatherTimeParser.parseLastUpdatedEpoch(lastUpdated: current.current.lastUpdated, timeZone: timeZone) ?? Int.min
+        let nowEpoch = Int(now.timeIntervalSince1970)
 
         let day0 = try requireForecastDay(days, index: 0)
         let day1 = try requireForecastDay(days, index: 1)

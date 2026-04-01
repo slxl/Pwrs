@@ -13,6 +13,20 @@ protocol WeatherPresentationFormatting {
 }
 
 struct WeatherPresentationFormatter: WeatherPresentationFormatting {
+    private let posixInputFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.dateFormat = "yyyy-MM-dd"
+        return df
+    }()
+
+    private let weekdayFormatter: DateFormatter = {
+        let df = DateFormatter()
+        df.locale = .current
+        df.dateFormat = "EEE"
+        return df
+    }()
+
     func makePresentation(from payload: LoadedWeather) -> WeatherScreenPresentation {
         let current = payload.current.current
         let cityName = payload.current.location.name
@@ -78,14 +92,8 @@ struct WeatherPresentationFormatter: WeatherPresentationFormatting {
     }
 
     private func weekdayLabel(_ raw: String) -> String {
-        let input = DateFormatter()
-        input.locale = Locale(identifier: "en_US_POSIX")
-        input.dateFormat = "yyyy-MM-dd"
-        guard let date = input.date(from: raw) else { return raw }
-        let output = DateFormatter()
-        output.locale = .current
-        output.dateFormat = "EEE"
-        return output.string(from: date)
+        guard let date = posixInputFormatter.date(from: raw) else { return raw }
+        return weekdayFormatter.string(from: date)
     }
 
     private func symbolName(for code: Int) -> String {

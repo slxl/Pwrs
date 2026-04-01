@@ -37,8 +37,6 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         self.authorizationRequestHandler = authorizationRequestHandler
         self.locationRequestHandler = locationRequestHandler
         super.init()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyKilometer
     }
 
     func resolveCoordinate() async -> ResolvedCoordinate {
@@ -81,7 +79,21 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
 
     // MARK: - CLLocationManagerDelegate
 
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) {
+        handleAuthorizationStatusChange()
+    }
+
+    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        handleLocationUpdate(locations)
+    }
+
+    func locationManager(_: CLLocationManager, didFailWithError _: Error) {
+        handleLocationFailure()
+    }
+
+    // MARK: - Internal handlers (test-friendly)
+
+    func handleAuthorizationStatusChange() {
         let status = authorizationStatusProvider()
         if status == .notDetermined {
             return
@@ -91,7 +103,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         continuation.resume(returning: status)
     }
 
-    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    func handleLocationUpdate(_ locations: [CLLocation]) {
         guard let continuation = locationContinuation else { return }
         locationContinuation = nil
         guard let coordinate = locations.last?.coordinate else {
@@ -101,7 +113,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         continuation.resume(returning: (coordinate, false))
     }
 
-    func locationManager(_: CLLocationManager, didFailWithError _: Error) {
+    func handleLocationFailure() {
         guard let continuation = locationContinuation else { return }
         locationContinuation = nil
         continuation.resume(returning: (LocationFallback.moscowCoordinate, true))

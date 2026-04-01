@@ -12,7 +12,7 @@ protocol WeatherAPIClientProtocol: Sendable {
     func fetchForecast(latitude: Double, longitude: Double, days: Int) async throws -> WeatherAPIForecastResponse
 }
 
-final class WeatherAPIClient: WeatherAPIClientProtocol, @unchecked Sendable {
+final class WeatherAPIClient: WeatherAPIClientProtocol, Sendable {
     private let httpClient: HTTPClient
     private let configuration: WeatherAPIConfiguration
 

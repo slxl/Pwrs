@@ -19,7 +19,7 @@ struct WeatherRepositoryPayload: Sendable {
 }
 
 protocol WeatherRepositoryProtocol: AnyObject {
-    func load(latitude: Double, longitude: Double, now: Date) async throws -> WeatherRepositoryPayload
+    func load(latitude: Double, longitude: Double, now: Date, ignoreCache: Bool) async throws -> WeatherRepositoryPayload
 }
 
 final class WeatherRepository: WeatherRepositoryProtocol {
@@ -40,10 +40,10 @@ final class WeatherRepository: WeatherRepositoryProtocol {
         self.forecastDays = forecastDays
     }
 
-    func load(latitude: Double, longitude: Double, now: Date) async throws -> WeatherRepositoryPayload {
+    func load(latitude: Double, longitude: Double, now: Date, ignoreCache: Bool = false) async throws -> WeatherRepositoryPayload {
         try? cacheRepository.clearExpired(now: now)
 
-        if let cached = try cacheRepository.load(latitude: latitude, longitude: longitude, now: now) {
+        if !ignoreCache, let cached = try cacheRepository.load(latitude: latitude, longitude: longitude, now: now) {
             return WeatherRepositoryPayload(
                 source: .cache,
                 current: cached.current,

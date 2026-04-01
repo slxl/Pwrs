@@ -35,14 +35,14 @@ final class WeatherViewModel {
         locationRefreshTask?.cancel()
     }
 
-    func load() {
+    func load(ignoreCache: Bool = false) {
         loadTask?.cancel()
         state = .loading
 
         loadTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let payload = try await loadWeatherUseCase.loadWeather()
+                let payload = try await loadWeatherUseCase.loadWeather(ignoreCache: ignoreCache)
                 lastCoordinateAtSuccessfulLoad = payload.coordinate
                 state = .loaded(formatter.makePresentation(from: payload))
             } catch is CancellationError {
@@ -57,9 +57,9 @@ final class WeatherViewModel {
         load()
     }
 
-    /// Unconditional refresh triggered by pull-to-refresh.
+    /// Unconditional refresh triggered by pull-to-refresh — always bypasses cache.
     func forceRefresh() {
-        load()
+        load(ignoreCache: true)
     }
 
     /// Call when the app returns to foreground (or view reappears) to reload if the user moved enough.
