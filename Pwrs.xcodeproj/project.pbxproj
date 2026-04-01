@@ -14,19 +14,11 @@
 			remoteGlobalIDString = F9FACDDA2F7AD74B00DF2247;
 			remoteInfo = Pwrs;
 		};
-		F9FACDF52F7AD74C00DF2247 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = F9FACDD32F7AD74B00DF2247 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = F9FACDDA2F7AD74B00DF2247;
-			remoteInfo = Pwrs;
-		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		F9FACDDB2F7AD74B00DF2247 /* Pwrs.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pwrs.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F9FACDEA2F7AD74C00DF2247 /* PwrsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PwrsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		F9FACDF42F7AD74C00DF2247 /* PwrsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PwrsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -38,11 +30,6 @@
 		F9FACDED2F7AD74C00DF2247 /* PwrsTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PwrsTests;
-			sourceTree = "<group>";
-		};
-		F9FACDF72F7AD74C00DF2247 /* PwrsUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = PwrsUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -62,13 +49,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F9FACDF12F7AD74C00DF2247 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -77,7 +57,6 @@
 			children = (
 				F9FACDDD2F7AD74B00DF2247 /* Pwrs */,
 				F9FACDED2F7AD74C00DF2247 /* PwrsTests */,
-				F9FACDF72F7AD74C00DF2247 /* PwrsUITests */,
 				F9FACDDC2F7AD74B00DF2247 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -87,7 +66,6 @@
 			children = (
 				F9FACDDB2F7AD74B00DF2247 /* Pwrs.app */,
 				F9FACDEA2F7AD74C00DF2247 /* PwrsTests.xctest */,
-				F9FACDF42F7AD74C00DF2247 /* PwrsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -140,29 +118,6 @@
 			productReference = F9FACDEA2F7AD74C00DF2247 /* PwrsTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		F9FACDF32F7AD74C00DF2247 /* PwrsUITests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = F9FACE042F7AD74C00DF2247 /* Build configuration list for PBXNativeTarget "PwrsUITests" */;
-			buildPhases = (
-				F9FACDF02F7AD74C00DF2247 /* Sources */,
-				F9FACDF12F7AD74C00DF2247 /* Frameworks */,
-				F9FACDF22F7AD74C00DF2247 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				F9FACDF62F7AD74C00DF2247 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				F9FACDF72F7AD74C00DF2247 /* PwrsUITests */,
-			);
-			name = PwrsUITests;
-			packageProductDependencies = (
-			);
-			productName = PwrsUITests;
-			productReference = F9FACDF42F7AD74C00DF2247 /* PwrsUITests.xctest */;
-			productType = "com.apple.product-type.bundle.ui-testing";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -177,10 +132,6 @@
 						CreatedOnToolsVersion = 26.2;
 					};
 					F9FACDE92F7AD74C00DF2247 = {
-						CreatedOnToolsVersion = 26.2;
-						TestTargetID = F9FACDDA2F7AD74B00DF2247;
-					};
-					F9FACDF32F7AD74C00DF2247 = {
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = F9FACDDA2F7AD74B00DF2247;
 					};
@@ -202,7 +153,6 @@
 			targets = (
 				F9FACDDA2F7AD74B00DF2247 /* Pwrs */,
 				F9FACDE92F7AD74C00DF2247 /* PwrsTests */,
-				F9FACDF32F7AD74C00DF2247 /* PwrsUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -216,13 +166,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F9FACDE82F7AD74C00DF2247 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		F9FACDF22F7AD74C00DF2247 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -246,13 +189,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F9FACDF02F7AD74C00DF2247 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -260,11 +196,6 @@
 			isa = PBXTargetDependency;
 			target = F9FACDDA2F7AD74B00DF2247 /* Pwrs */;
 			targetProxy = F9FACDEB2F7AD74C00DF2247 /* PBXContainerItemProxy */;
-		};
-		F9FACDF62F7AD74C00DF2247 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = F9FACDDA2F7AD74B00DF2247 /* Pwrs */;
-			targetProxy = F9FACDF52F7AD74C00DF2247 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -490,46 +421,6 @@
 			};
 			name = Release;
 		};
-		F9FACE052F7AD74C00DF2247 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = DR5X4HV53X;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = nl.slxl.PwrsUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Pwrs;
-			};
-			name = Debug;
-		};
-		F9FACE062F7AD74C00DF2247 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = DR5X4HV53X;
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = nl.slxl.PwrsUITests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Pwrs;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -556,15 +447,6 @@
 			buildConfigurations = (
 				F9FACE022F7AD74C00DF2247 /* Debug */,
 				F9FACE032F7AD74C00DF2247 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		F9FACE042F7AD74C00DF2247 /* Build configuration list for PBXNativeTarget "PwrsUITests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				F9FACE052F7AD74C00DF2247 /* Debug */,
-				F9FACE062F7AD74C00DF2247 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

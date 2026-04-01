@@ -9,27 +9,47 @@ import CoreLocation
 final class LocationService: NSObject, LocationProviding, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
+    private let authorizationStatusProvider: () -> CLAuthorizationStatus
+    private let authorizationRequestHandler: () -> Void
+    private let locationRequestHandler: () -> Void
     private var authorizationContinuation: CheckedContinuation<CLAuthorizationStatus, Never>?
     private var locationContinuation: CheckedContinuation<(CLLocationCoordinate2D, Bool), Never>?
 
     override init() {
+        let locationManager = manager
+        authorizationStatusProvider = { locationManager.authorizationStatus }
+        authorizationRequestHandler = { locationManager.requestWhenInUseAuthorization() }
+        locationRequestHandler = { locationManager.requestLocation() }
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+    }
+
+    init(
+        authorizationStatusProvider: @escaping () -> CLAuthorizationStatus,
+        authorizationRequestHandler: @escaping () -> Void,
+        locationRequestHandler: @escaping () -> Void
+    ) {
+        self.authorizationStatusProvider = authorizationStatusProvider
+        self.authorizationRequestHandler = authorizationRequestHandler
+        self.locationRequestHandler = locationRequestHandler
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
     }
 
     func resolveCoordinate() async -> ResolvedCoordinate {
-        let status = manager.authorizationStatus
+        let status = authorizationStatusProvider()
 
         let resolvedStatus: CLAuthorizationStatus
         if status == .notDetermined {
             if let existingContinuation = authorizationContinuation {
-                existingContinuation.resume(returning: manager.authorizationStatus)
+                existingContinuation.resume(returning: authorizationStatusProvider())
                 authorizationContinuation = nil
             }
             resolvedStatus = await withCheckedContinuation { continuation in
                 authorizationContinuation = continuation
-                manager.requestWhenInUseAuthorization()
+                authorizationRequestHandler()
             }
         } else {
             resolvedStatus = status
@@ -39,7 +59,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         case .authorizedAlways, .authorizedWhenInUse:
             let (coordinate, usedFallback) = await withCheckedContinuation { continuation in
                 locationContinuation = continuation
-                manager.requestLocation()
+                locationRequestHandler()
             }
             return ResolvedCoordinate(
                 latitude: coordinate.latitude,
@@ -54,7 +74,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
+        let status = authorizationStatusProvider()
         if status == .notDetermined {
             return
         }
