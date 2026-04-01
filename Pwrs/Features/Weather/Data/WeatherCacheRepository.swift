@@ -28,7 +28,10 @@ protocol WeatherCacheRepositoryProtocol: Sendable {
     func clearExpired(now: Date) throws
 }
 
-final class WeatherCacheRepository: WeatherCacheRepositoryProtocol {
+/// `@unchecked Sendable`: `JSONEncoder`/`JSONDecoder` are not formally Sendable,
+/// but they are only used inside synchronous methods that create a fresh `ModelContext` per call,
+/// so there is no shared mutable state across threads.
+final class WeatherCacheRepository: WeatherCacheRepositoryProtocol, @unchecked Sendable {
     private let modelContainer: ModelContainer
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()

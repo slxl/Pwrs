@@ -12,6 +12,9 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
     private let authorizationStatusProvider: () -> CLAuthorizationStatus
     private let authorizationRequestHandler: () -> Void
     private let locationRequestHandler: () -> Void
+
+    /// Guards against leaked continuations: only one resolve flow may be active at a time.
+    private var isResolving = false
     private var authorizationContinuation: CheckedContinuation<CLAuthorizationStatus, Never>?
     private var locationContinuation: CheckedContinuation<(CLLocationCoordinate2D, Bool), Never>?
 
@@ -39,14 +42,17 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
     }
 
     func resolveCoordinate() async -> ResolvedCoordinate {
+        // Prevent concurrent resolve flows — return fallback if already in progress.
+        guard !isResolving else {
+            return LocationFallback.moscowResolved(permissionDenied: false)
+        }
+        isResolving = true
+        defer { isResolving = false }
+
         let status = authorizationStatusProvider()
 
         let resolvedStatus: CLAuthorizationStatus
         if status == .notDetermined {
-            if let existingContinuation = authorizationContinuation {
-                existingContinuation.resume(returning: authorizationStatusProvider())
-                authorizationContinuation = nil
-            }
             resolvedStatus = await withCheckedContinuation { continuation in
                 authorizationContinuation = continuation
                 authorizationRequestHandler()
@@ -73,6 +79,8 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         }
     }
 
+    // MARK: - CLLocationManagerDelegate
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = authorizationStatusProvider()
         if status == .notDetermined {
@@ -83,7 +91,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         continuation.resume(returning: status)
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let continuation = locationContinuation else { return }
         locationContinuation = nil
         guard let coordinate = locations.last?.coordinate else {
@@ -93,8 +101,7 @@ final class LocationService: NSObject, LocationProviding, CLLocationManagerDeleg
         continuation.resume(returning: (coordinate, false))
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        _ = error
+    func locationManager(_: CLLocationManager, didFailWithError _: Error) {
         guard let continuation = locationContinuation else { return }
         locationContinuation = nil
         continuation.resume(returning: (LocationFallback.moscowCoordinate, true))
